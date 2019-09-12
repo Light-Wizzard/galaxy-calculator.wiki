@@ -1,6 +1,8 @@
 #############################################################
                                                          
          Help for this Bash Script and more Details:     
+
+ The Bash Script File is named makeappendix.g.sh
                                                          
  Written by Jeffrey Scott Flesher for:                   
  The Principles of the Trinary Universe                  
