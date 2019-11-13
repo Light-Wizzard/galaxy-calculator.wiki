@@ -441,7 +441,7 @@
  run ./makeappendix.f.sh with no Arguments to see Help screen.
 
  Arguments I used:   1        2         3   4                              5                 6
- ./makeappendix.g.sh 864575.9 7926.2109 333 241828072282107.5071453596951 'appendix.f.xhtml' 66
+ ./makeappendix.f.sh 864575.9 7926.2109 333 241828072282107.5071453596951 'appendix.f.xhtml' 66
 
  End of Details and File.
 #############################################################
