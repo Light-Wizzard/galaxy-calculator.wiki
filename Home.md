@@ -2,7 +2,7 @@
                                                          
          Help for this Bash Script and more Details:     
 
- The Bash Script File is named makeappendix.g.sh
+ The Bash Script File is named makeappendix.f.sh
                                                          
  Written by Jeffrey Scott Flesher for:                   
  The Principles of the Trinary Universe                  
@@ -438,10 +438,10 @@
  You need the localized files, the script can creates them if you do not have them.
 
  cd /mnt/path/book/oebps # Change Directory to where this script is located
- run ./makeappendix.g.sh with no Arguments to see Help screen.
+ run ./makeappendix.f.sh with no Arguments to see Help screen.
 
  Arguments I used:   1        2         3   4                              5                 6
- ./makeappendix.g.sh 864575.9 7926.2109 333 241828072282107.5071453596951 'appendix.g.xhtml' 66
+ ./makeappendix.g.sh 864575.9 7926.2109 333 241828072282107.5071453596951 'appendix.f.xhtml' 66
 
  End of Details and File.
 #############################################################
