@@ -75,16 +75,16 @@ before_install:
         export GITHUB_TOKEN="${github_token}";
       fi
     - if [ -z "${GITHUB_USERNAME}" ]; then 
-        export GITHUB_USERNAME=Light-Wizzard;
+        export GITHUB_USERNAME=YOUR_GITHUB_USERNAME;
       fi
     - if [ -z "${GITHUB_EMAIL}" ]; then 
-        export GITHUB_EMAIL="thelightwizzard@gmail.com";
+        export GITHUB_EMAIL="YOUR_GITHUB_EMAIL_ADDRESS";
       fi
     - if [ -z "${REPO_SLUG}" ]; then 
         export REPO_SLUG="Light-Wizzard/galaxy-calculator";
       fi
     - if [ -z "${BIN}" ]; then 
-        export BIN="galaxy-calculator";
+        export BIN="YOUR_EXECUTABLE_NAME";
       fi
     - if [ -z "${QTV}" ]; then 
         export QTV="qt512";
