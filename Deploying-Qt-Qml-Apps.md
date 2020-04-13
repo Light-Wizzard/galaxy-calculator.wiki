@@ -39,18 +39,22 @@ branches:
     - master
 jobs:
   include:
+    # we need to run the oldest Ubuntu LTS which is 16.06 Xenial
     - os: linux
       dist: xenial
       sudo: require
       addons:
         apt:
           sources:
+            # we need the toolchain
             - sourceline: ppa:ubuntu-toolchain-r/test
+            # we need Qt version I might update this to a Env Var, currently I requested 13, waiting for 5.14.4
             - sourceline: ppa:beineri/opt-qt-5.12.6-xenial
           packages:
             - g++-7
             - git
       env:
+       # this variable is used below to enable this feature
         - APPIMAGE="true"
         - MATRIX_EVAL="CC=gcc-7 && CXX=g++-7"
     - os: linux
@@ -92,7 +96,8 @@ install:
     - if [ ! -z "${APPIMAGE}" ]; then 
         sudo apt update -qq; 
         echo "Install qt libraries for Linux";
-        sudo apt install build-essential ${QTV}base ${QTV}quickcontrols ${QTV}quickcontrols2 ${QTV}graphicaleffects ${QTV}svg ${QTV}scxml libgl1-mesa-dev; 
+        sudo apt install build-essential ${QTV}base ${QTV}quickcontrols 
+              ${QTV}quickcontrols2 ${QTV}graphicaleffects ${QTV}svg ${QTV}scxml libgl1-mesa-dev; 
         export ARTIFACT="${BIN}*.AppImage";
         export ARTIFACT_ZSYNC="${BIN}*.AppImage.zsync";
       fi
@@ -101,7 +106,8 @@ install:
         brew update > /dev/null; 
         brew install qt5; 
         chmod -R 755 /usr/local/opt/qt5/*; 
-        export QTDIR="/usr/local/opt/qt5"; export PATH="${QTDIR}/bin:$PATH"; export ARTIFACT="${BIN}*.dmg"; 
+        export QTDIR="/usr/local/opt/qt5"; export PATH="${QTDIR}/bin:$PATH"; 
+        export ARTIFACT="${BIN}*.dmg"; 
       fi
       
 script:
@@ -169,3 +175,4 @@ after_success:
     - if [ ! -z "${DMG}" ]; then bash ./upload.sh $ARTIFACT; fi
     - if [ ! -z "${WEBASM}" ]; then git push origin gh-pages; fi
 ```
+This is a work in progress and nowhere near completion.
