@@ -48,7 +48,8 @@ jobs:
           sources:
             # we need the toolchain
             - sourceline: ppa:ubuntu-toolchain-r/test
-            # we need Qt version I might update this to a Env Var, currently I requested 13, waiting for 5.14.4
+            # we need Qt version I might update this to a Env Var 
+            # currently, I requested 13, waiting for 5.14.4
             - sourceline: ppa:beineri/opt-qt-5.12.6-xenial
           packages:
             - g++-7
@@ -96,8 +97,8 @@ install:
     - if [ ! -z "${APPIMAGE}" ]; then 
         sudo apt update -qq; 
         echo "Install qt libraries for Linux";
-        sudo apt install build-essential ${QTV}base ${QTV}quickcontrols 
-              ${QTV}quickcontrols2 ${QTV}graphicaleffects ${QTV}svg ${QTV}scxml libgl1-mesa-dev; 
+        sudo apt install build-essential ${QTV}base ${QTV}quickcontrols ${QTV}quickcontrols2 
+                                ${QTV}graphicaleffects ${QTV}svg ${QTV}scxml libgl1-mesa-dev; 
         export ARTIFACT="${BIN}*.AppImage";
         export ARTIFACT_ZSYNC="${BIN}*.AppImage.zsync";
       fi
@@ -130,7 +131,8 @@ script:
         unset QTDIR; unset QT_PLUGIN_PATH ; unset LD_LIBRARY_PATH;
         mkdir -p deploy/usr/share/doc/libc6/;
         cp /usr/share/doc/libc6/copyright deploy/usr/share/doc/libc6/copyright;
-        ./linuxdeployqt*.AppImage "deploy/${BIN}.desktop" -bundle-non-qt-libs -extra-plugins=iconengines,imageformats -verbose=2 -qmldir=../qml -appimage; 
+        ./linuxdeployqt*.AppImage "deploy/${BIN}.desktop" -bundle-non-qt-libs 
+          -extra-plugins=iconengines,imageformats -verbose=2 -qmldir=../qml -appimage; 
         mv Galaxy-Calculator-*.AppImage "${BIN}.AppImage"; 
         mv Galaxy-Calculator-*.AppImage.zsync "${BIN}.AppImage.zsync"; 
       fi
@@ -152,7 +154,8 @@ script:
         git config --global user.email "${GITHUB_EMAIL}";
         echo "WEBASM make build folder and run docker";
         mkdir build;
-        docker run --rm -v "${PWD}:/project/source" -v "${PWD}/build:/project/build" maukalinow/qtwasm_builder:${QT_WASM_VER};
+        docker run --rm -v "${PWD}:/project/source" 
+          -v "${PWD}/build:/project/build" maukalinow/qtwasm_builder:${QT_WASM_VER};
         rm -rf build/{Makefile,*.o,*.cpp};
         git checkout --track origin/gh-pages;
         mv build/* .;
