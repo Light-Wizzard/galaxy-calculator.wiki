@@ -1,5 +1,7 @@
 This page is here to document how to Deploy a Qt Qml App on Github using Travis and AppVeyor.
 
+I was searching the Internet looking for solutions to Qt and Qml, and found and article, still cannot remember where, but it had a link to [mini-qml](https://github.com/patrickelectric/mini-qml) and this guy has many Repos on Github https://github.com/patrickelectric
+
 First, you must have a project that compiles and runs, for this article, I will assume you have Forked this project by hitting the Fork button while being logged into your Github account, this will give you all the code you need to convert this into your application, I assume you will want to make your own application if you are reading this, or just learn to deploy your own version of it, so I will explain what you need to do to own this App as your own.
 
 The Reason to Fork a project is to help with that project, so we will not actually be modifying the Fork, instead, we will create a new app, that will be your app, so create a new project or use an existing project. I will show you how to make improvements to the Fork, in another page, for now, I will explain how to get your app ready to deploy.
@@ -11,20 +13,30 @@ I will add comments using #, but you do not want any comments in your Yaml file,
 Travis has an Explore that is used to validate your yaml file.
 https://config.travis-ci.com/explore
 
-You need to read the comments
+After we define our Travis Yaml file, we can publish it, then go into Setting, this is found in the Dashboard, or Build section, with a box with 3 horizontal lines, click on it, and under Setting, you will find an area that has Environment variables and you need to define the following:
+
+1. GITHUB_TOKEN <0123456789> Under your Github account go to Settings, [Developers](https://github.com/settings/tokens), under Personal access tokens, create one giving it a name like travis-appveyor or something, we will use this for Travis and AppVeyor.
+2. GITHUB_USERNAME this is in the URL to your Github, mine is Light-Wizzard, and Capital Letters matter.
+3. GITHUB_EMAIL is the email address you use with your git commands, as is the above.
+4. REPO_SLUG is a combination of the user name and project, mine is Light-Wizzard/galaxy-calculator
+5. BIN this is the name of the Executable, and it must be the same as the Project for this script to work.
+6. QTV qt512 and you might want the latest, but stick to the last Ubuntu LTS
+7. QT_WASM_VER 5.13_latest and again, this is the minimum version for this project, and not the latest
+
+You need to read the comments, and do not try to use this without cleaning the comments first.
+
 ```yaml
 # The Explorer will tell you things are deprecated, I delete those, and it did not work, so ignore deprecated for now.
 sudo: false
 # the Language for Qt Qml is cpp
 language: cpp
-# I will only explain a continuous build
+# I will only explain a continuous builds, so we will only use the Master and create another branch
+# Note: In your project main page: /user-name/project, you will see a button that says Release: Master, 
+# next to new pull request, click the down arrow, type in gh-pages, 
+# see creating Github Repositories if you have a problem creating this branch.
 branches:
   only:
     - master
-env:
-  global:
-    - BIN=galaxy-calculator
-
 jobs:
   include:
     - os: linux
@@ -53,14 +65,36 @@ jobs:
         - DMG="true"
         - MATRIX_EVAL="COMPILER=clang++"
         
+before_install:
+    - if [ -z "${GITHUB_TOKEN}" ]; then 
+        export GITHUB_TOKEN="${github_token}";
+      fi
+    - if [ -z "${GITHUB_USERNAME}" ]; then 
+        export GITHUB_USERNAME=Light-Wizzard;
+      fi
+    - if [ -z "${GITHUB_EMAIL}" ]; then 
+        export GITHUB_EMAIL="thelightwizzard@gmail.com";
+      fi
+    - if [ -z "${REPO_SLUG}" ]; then 
+        export REPO_SLUG="Light-Wizzard/galaxy-calculator";
+      fi
+    - if [ -z "${BIN}" ]; then 
+        export BIN="galaxy-calculator";
+      fi
+    - if [ -z "${QTV}" ]; then 
+        export QTV="qt512";
+      fi
+    - if [ -z "${QT_WASM_VER}" ]; then 
+        export QT_WASM_VER="5.13_latest";
+      fi
+        
 install:
     - if [ ! -z "${APPIMAGE}" ]; then 
-        export QTV=qt512; 
         sudo apt update -qq; 
         echo "Install qt libraries for Linux";
         sudo apt install build-essential ${QTV}base ${QTV}quickcontrols ${QTV}quickcontrols2 ${QTV}graphicaleffects ${QTV}svg ${QTV}scxml libgl1-mesa-dev; 
         export ARTIFACT="${BIN}*.AppImage";
-        export ARTIFACTZSYNC="${BIN}*.AppImage.zsync";
+        export ARTIFACT_ZSYNC="${BIN}*.AppImage.zsync";
       fi
     - if [ ! -z "${DMG}" ]; then 
         echo "Download last version of Qt with brew for Mac";
@@ -71,16 +105,15 @@ install:
       fi
       
 script:
-    - export GITHUB_TOKEN="${github_token}"
     - eval "${MATRIX_EVAL}"
     - if [ ! -z "${APPIMAGE}" ]; then
-        echo "Load Qt env Make Linux AppImage in /home/travis/build/[secure]/galaxy-calculator";
+        echo "Load Qt env Make Linux AppImage in /home/travis/build/[secure]/${BIN}";
         source /opt/qt*/bin/qt*-env.sh;
         echo "Build project";
         mkdir build && cd build;
         qmake ..;
         make;
-        echo "Create deploy folder=/home/travis/build/[secure]/galaxy-calculator/build/deploy/build/deploy";
+        echo "Create deploy folder=/home/travis/build/[secure]/${BIN}/build/deploy/build/deploy";
         mkdir deploy;
         cp "../deploy/${BIN}.png" deploy/;
         cp "../deploy/${BIN}.desktop" deploy/; 
@@ -96,7 +129,7 @@ script:
         mv Galaxy-Calculator-*.AppImage.zsync "${BIN}.AppImage.zsync"; 
       fi
     - if [ ! -z "${DMG}" ]; then
-        echo "Build project for Mac in /home/travis/build/[secure]/galaxy-calculator";
+        echo "Build project for Mac in /home/travis/build/[secure]/${BIN}";
         mkdir build && cd build;
         qmake ..;
         make;
@@ -105,15 +138,15 @@ script:
         find . | grep dmg;
       fi
     - if [ ! -z "${WEBASM}" ]; then
-        echo "Build WEBASM in /home/travis/build/[secure]/galaxy-calculator";
-        git remote set-url origin https://${GITHUB_TOKEN}@github.com/Light-Wizzard/galaxy-calculator;
+        echo "Build WEBASM in /home/travis/build/[secure]/${BIN}";
+        git remote set-url origin https://${GITHUB_TOKEN}@github.com/${GITHUB_USERNAME}/${BIN};
         git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*";
         git fetch --all;
-        git config --global user.name "Light-Wizzard";
-        git config --global user.email "thelightwizzard@gmail.com"; 
+        git config --global user.name "${GITHUB_USERNAME}";
+        git config --global user.email "${GITHUB_EMAIL}";
         echo "WEBASM make build folder and run docker";
         mkdir build;
-        docker run --rm -v "${PWD}:/project/source" -v "${PWD}/build:/project/build" maukalinow/qtwasm_builder:5.13_latest;
+        docker run --rm -v "${PWD}:/project/source" -v "${PWD}/build:/project/build" maukalinow/qtwasm_builder:${QT_WASM_VER};
         rm -rf build/{Makefile,*.o,*.cpp};
         git checkout --track origin/gh-pages;
         mv build/* .;
@@ -130,10 +163,9 @@ after_success:
         echo "This is not the master branch, no deploy will be done";
         travis_terminate 0;
       fi
-    - wget -c https://raw.githubusercontent.com/Light-Wizzard/galaxy-calculator/master/deploy/upload.sh;
-    - if [ ! -z "${APPIMAGE}" ]; then bash ./upload.sh ${ARTIFACT}; bash ./upload.sh ${ARTIFACTZSYNC}; fi
+    # The update.sh file from [mini-qml](https://github.com/patrickelectric/mini-qml) 
+    - wget -c https://raw.githubusercontent.com/${GITHUB_USERNAME}/${BIN}/master/deploy/upload.sh;
+    - if [ ! -z "${APPIMAGE}" ]; then bash ./upload.sh ${ARTIFACT}; bash ./upload.sh ${ARTIFACT_ZSYNC}; fi
     - if [ ! -z "${DMG}" ]; then bash ./upload.sh $ARTIFACT; fi
     - if [ ! -z "${WEBASM}" ]; then git push origin gh-pages; fi
-
-
 ```
