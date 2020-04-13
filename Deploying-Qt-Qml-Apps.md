@@ -1,0 +1,139 @@
+This page is here to document how to Deploy a Qt Qml App on Github using Travis and AppVeyor.
+
+First, you must have a project that compiles and runs, for this article, I will assume you have Forked this project by hitting the Fork button while being logged into your Github account, this will give you all the code you need to convert this into your application, I assume you will want to make your own application if you are reading this, or just learn to deploy your own version of it, so I will explain what you need to do to own this App as your own.
+
+The Reason to Fork a project is to help with that project, so we will not actually be modifying the Fork, instead, we will create a new app, that will be your app, so create a new project or use an existing project. I will show you how to make improvements to the Fork, in another page, for now, I will explain how to get your app ready to deploy.
+
+We have other work to do before creating accounts, but I want to walk you through the process first, so you know why we need to make these changes to your project. You must be logged into Github, then go to https://travis-ci.org/ and create an account, then add your Repository to it, not the Fork, we will only be using it to copy code, we Fork it so that code does not change, as it might on my site, you can sync them to do updates, but its easier to deal with changes on your own schedule, if actively working on a Fork, you would update it all the time, but the files we need do not change much. Travis has a Dashboard after you add your Github Repo to it, it will try to find your .travis.yml file, and we must copy that, and make a few changes to it before we add our Repo to it.
+
+I will add comments using #, but you do not want any comments in your Yaml file, Travis might not run, they are legal, but the parser does not always like them. I will try to explain what the code is doing, and what you need to change to use it for your own project.
+
+Travis has an Explore that is used to validate your yaml file.
+https://config.travis-ci.com/explore
+
+You need to read the comments
+```yaml
+# The Explorer will tell you things are deprecated, I delete those, and it did not work, so ignore deprecated for now.
+sudo: false
+# the Language for Qt Qml is cpp
+language: cpp
+# I will only explain a continuous build
+branches:
+  only:
+    - master
+env:
+  global:
+    - BIN=galaxy-calculator
+
+jobs:
+  include:
+    - os: linux
+      dist: xenial
+      sudo: require
+      addons:
+        apt:
+          sources:
+            - sourceline: ppa:ubuntu-toolchain-r/test
+            - sourceline: ppa:beineri/opt-qt-5.12.6-xenial
+          packages:
+            - g++-7
+            - git
+      env:
+        - APPIMAGE="true"
+        - MATRIX_EVAL="CC=gcc-7 && CXX=g++-7"
+    - os: linux
+      dist: xenial
+      sudo: require
+      services: docker
+      env: WEBASM="true"
+    - os: osx
+      osx_image: xcode11.0
+      compiler: clang
+      env:
+        - DMG="true"
+        - MATRIX_EVAL="COMPILER=clang++"
+        
+install:
+    - if [ ! -z "${APPIMAGE}" ]; then 
+        export QTV=qt512; 
+        sudo apt update -qq; 
+        echo "Install qt libraries for Linux";
+        sudo apt install build-essential ${QTV}base ${QTV}quickcontrols ${QTV}quickcontrols2 ${QTV}graphicaleffects ${QTV}svg ${QTV}scxml libgl1-mesa-dev; 
+        export ARTIFACT="${BIN}*.AppImage";
+        export ARTIFACTZSYNC="${BIN}*.AppImage.zsync";
+      fi
+    - if [ ! -z "${DMG}" ]; then 
+        echo "Download last version of Qt with brew for Mac";
+        brew update > /dev/null; 
+        brew install qt5; 
+        chmod -R 755 /usr/local/opt/qt5/*; 
+        export QTDIR="/usr/local/opt/qt5"; export PATH="${QTDIR}/bin:$PATH"; export ARTIFACT="${BIN}*.dmg"; 
+      fi
+      
+script:
+    - export GITHUB_TOKEN="${github_token}"
+    - eval "${MATRIX_EVAL}"
+    - if [ ! -z "${APPIMAGE}" ]; then
+        echo "Load Qt env Make Linux AppImage in /home/travis/build/[secure]/galaxy-calculator";
+        source /opt/qt*/bin/qt*-env.sh;
+        echo "Build project";
+        mkdir build && cd build;
+        qmake ..;
+        make;
+        echo "Create deploy folder=/home/travis/build/[secure]/galaxy-calculator/build/deploy/build/deploy";
+        mkdir deploy;
+        cp "../deploy/${BIN}.png" deploy/;
+        cp "../deploy/${BIN}.desktop" deploy/; 
+        mv "$BIN" deploy/; 
+        echo "Donwload and run linuxdeployqt continuous..."; 
+        wget -c "https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage";
+        chmod a+x linuxdeployqt*.AppImage;
+        unset QTDIR; unset QT_PLUGIN_PATH ; unset LD_LIBRARY_PATH;
+        mkdir -p deploy/usr/share/doc/libc6/;
+        cp /usr/share/doc/libc6/copyright deploy/usr/share/doc/libc6/copyright;
+        ./linuxdeployqt*.AppImage "deploy/${BIN}.desktop" -bundle-non-qt-libs -extra-plugins=iconengines,imageformats -verbose=2 -qmldir=../qml -appimage; 
+        mv Galaxy-Calculator-*.AppImage "${BIN}.AppImage"; 
+        mv Galaxy-Calculator-*.AppImage.zsync "${BIN}.AppImage.zsync"; 
+      fi
+    - if [ ! -z "${DMG}" ]; then
+        echo "Build project for Mac in /home/travis/build/[secure]/galaxy-calculator";
+        mkdir build && cd build;
+        qmake ..;
+        make;
+        echo "Run macdeployqt";
+        macdeployqt "${BIN}.app/" -qmldir=../qml -dmg; 
+        find . | grep dmg;
+      fi
+    - if [ ! -z "${WEBASM}" ]; then
+        echo "Build WEBASM in /home/travis/build/[secure]/galaxy-calculator";
+        git remote set-url origin https://${GITHUB_TOKEN}@github.com/Light-Wizzard/galaxy-calculator;
+        git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*";
+        git fetch --all;
+        git config --global user.name "Light-Wizzard";
+        git config --global user.email "thelightwizzard@gmail.com"; 
+        echo "WEBASM make build folder and run docker";
+        mkdir build;
+        docker run --rm -v "${PWD}:/project/source" -v "${PWD}/build:/project/build" maukalinow/qtwasm_builder:5.13_latest;
+        rm -rf build/{Makefile,*.o,*.cpp};
+        git checkout --track origin/gh-pages;
+        mv build/* .;
+        rm -rf build;
+        sudo mv "${BIN}.html" index.html;
+        echo "Created WEBASM";
+        ls -lh;
+        git add --all;
+        git commit -sm "Update WebAssembly";
+      fi    
+
+after_success:
+    - if [ "${TRAVIS_PULL_REQUEST}" != false ] || [ "${TRAVIS_BRANCH}" != "master" ]; then
+        echo "This is not the master branch, no deploy will be done";
+        travis_terminate 0;
+      fi
+    - wget -c https://raw.githubusercontent.com/Light-Wizzard/galaxy-calculator/master/deploy/upload.sh;
+    - if [ ! -z "${APPIMAGE}" ]; then bash ./upload.sh ${ARTIFACT}; bash ./upload.sh ${ARTIFACTZSYNC}; fi
+    - if [ ! -z "${DMG}" ]; then bash ./upload.sh $ARTIFACT; fi
+    - if [ ! -z "${WEBASM}" ]; then git push origin gh-pages; fi
+
+
+```
