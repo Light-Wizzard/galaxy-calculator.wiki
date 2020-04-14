@@ -178,4 +178,34 @@ after_success:
     - if [ ! -z "${DMG}" ]; then bash ./upload.sh $ARTIFACT; fi
     - if [ ! -z "${WEBASM}" ]; then git push origin gh-pages; fi
 ```
+After the first run at Travis, you can go into settings and add all the Environment Variables, and then remove this:
+
+```
+before_install:
+    - if [ -z "${GITHUB_TOKEN}" ]; then 
+        export GITHUB_TOKEN="${github_token}";
+      fi
+    - if [ -z "${GITHUB_USERNAME}" ]; then 
+        export GITHUB_USERNAME=YOUR_GITHUB_USERNAME;
+      fi
+    - if [ -z "${GITHUB_EMAIL}" ]; then 
+        export GITHUB_EMAIL="YOUR_GITHUB_EMAIL_ADDRESS";
+      fi
+    - if [ -z "${REPO_SLUG}" ]; then 
+        export REPO_SLUG="Light-Wizzard/galaxy-calculator";
+      fi
+    - if [ -z "${BIN}" ]; then 
+        export BIN="YOUR_EXECUTABLE_NAME";
+      fi
+    - if [ -z "${QTV}" ]; then 
+        export QTV="qt512";
+      fi
+    - if [ -z "${QT_WASM_VER}" ]; then 
+        export QT_WASM_VER="5.13_latest";
+      fi
+```
+
+All that work just so it would not fail the first run.
+
+
 This is a work in progress and nowhere near completion.
